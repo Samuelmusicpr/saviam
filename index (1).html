@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saviam Tareas</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,#070b1f,#170c33);color:#eafcff;font:16px/1.5 system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:20px}
+header{display:flex;align-items:center;gap:14px}
+#orbe{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#8ff4ff,#3dd6ff 35%,#9b5cff 70%,#ff5fd6);opacity:.4}
+#orbe.on{opacity:1;box-shadow:0 0 24px #9b5cff}
+#orbe.oye{animation:p 1s infinite}
+@keyframes p{50%{transform:scale(1.15)}}
+@media(prefers-reduced-motion:reduce){#orbe.oye{animation:none;outline:3px solid #ff5fd6}}
+h1{margin:0;font-size:24px}
+p{margin:4px 0;color:#9fd8ea}
+button,select,input{font:inherit;color:inherit;background:#17204a;border:1px solid #3dd6ff;border-radius:12px;padding:10px 14px}
+.fila{display:flex;gap:8px;margin:14px 0}
+.fila>:first-child{flex:1;min-width:0}
+#dice{min-height:48px;color:#fff}
+ul{list-style:none;padding:0}
+li{display:flex;gap:10px;padding:12px;margin:8px 0;border-radius:14px;border:1px solid #3dd6ff66;background:#3dd6ff12}
+li.imp{border-color:#ff5fd6;background:#ff5fd618}
+li.ok span{text-decoration:line-through;opacity:.5}
+</style>
+</head>
+<body>
+<main>
+<header><div id="orbe"></div><div><h1>Saviam</h1><p id="estado">Apagada</p></div></header>
+<div class="fila">
+  <button id="power">Encender</button>
+  <select id="idioma" aria-label="Idioma"><option value="es">Español</option><option value="pt">Português</option><option value="en">English</option></select>
+</div>
+<p>Di <b>alfa</b>, habla y termina con <b>omega</b>.</p>
+<p id="dice" aria-live="polite"></p>
+<p id="extra"></p>
+<ul id="lista"></ul>
+<form class="fila" id="form"><input id="texto" placeholder="O escribe aquí"><button>Enviar</button></form>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const L = {
+ es:{voz:"es-ES",hola:"Buenos días, Samuel.",noche:"Buenas noches, Samuel, buen descanso.",kit:"Antes de salir: llaves de casa, llaves del carro, celular, tarjeta, cartera y tu crema.",ok:"Copiado.",nada:"No tienes tareas pendientes.",hay:"Para hoy tienes: ",hecho:"Muy bien, tarea hecha.",no:"No encontré esa tarea.",borrada:"Tarea borrada.",hora:"La hora es ",
+  salmos:["Este es el día que hizo Jehová: nos gozaremos y alegraremos en él.","Jehová es mi pastor; nada me faltará.","El que habita al abrigo del Altísimo, morará bajo la sombra del Omnipotente.","Todo lo que respira alabe a JAH."]},
+ pt:{voz:"pt-BR",hola:"Bom dia, Samuel.",noche:"Boa noite, Samuel, bom descanso.",kit:"Antes de sair: chaves de casa, chaves do carro, celular, cartão, carteira e seu creme.",ok:"Anotado.",nada:"Você não tem tarefas pendentes.",hay:"Para hoje você tem: ",hecho:"Muito bem, tarefa feita.",no:"Não encontrei essa tarefa.",borrada:"Tarefa apagada.",hora:"Agora são ",
+  salmos:["Este é o dia que fez o Senhor; regozijemo-nos, e alegremo-nos nele.","O Senhor é o meu pastor, nada me faltará.","Aquele que habita no esconderijo do Altíssimo, à sombra do Onipotente descansará.","Tudo quanto tem fôlego louve ao Senhor."]},
+ en:{voz:"en-US",hola:"Good morning, Samuel.",noche:"Good night, Samuel, rest well.",kit:"Before you leave: house keys, car keys, phone, card, wallet and your cream.",ok:"Got it.",nada:"You have no pending tasks.",hay:"For today you have: ",hecho:"Well done.",no:"I could not find that task.",borrada:"Task deleted.",hora:"The time is ",
+  salmos:["This is the day which the Lord hath made; we will rejoice and be glad in it.","The Lord is my shepherd; I shall not want.","He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty.","Let every thing that hath breath praise the Lord."]}
+};
+let tareas = [];
+try { tareas = JSON.parse(localStorage.getItem("saviam")) || []; } catch(e) {}
+let on = false, abierto = false, hablando = false, frase = "", rec;
+const t = () => L[$("idioma").value];
+const limpio = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+
+function pintar(){
+  try { localStorage.setItem("saviam", JSON.stringify(tareas)); } catch(e) {}
+  $("lista").innerHTML = "";
+  tareas.forEach((x,i) => {
+    const li = document.createElement("li"), c = document.createElement("input"), s = document.createElement("span");
+    li.className = (x.imp ? "imp " : "") + (x.ok ? "ok" : "");
+    c.type = "checkbox"; c.checked = x.ok;
+    c.onchange = () => { tareas[i].ok = c.checked; pintar(); };
+    s.textContent = (i+1) + ". " + x.txt;
+    li.append(c,s); $("lista").append(li);
+  });
+  $("estado").textContent = !on ? "Apagada" : abierto ? "Escuchando…" : "Esperando «alfa»";
+  $("orbe").className = !on ? "" : abierto ? "on oye" : "on";
+  $("power").textContent = on ? "Apagar" : "Encender";
+}
+function decir(msg){
+  $("dice").textContent = msg;
+  if (!window.speechSynthesis) return;
+  hablando = true; if (rec) rec.abort();
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(msg);
+  u.lang = t().voz;
+  u.onend = u.onerror = () => { hablando = false; escuchar(); };
+  speechSynthesis.speak(u);
+}
+const pendientes = () => {
+  const p = tareas.filter(x => !x.ok).sort((a,b) => b.imp - a.imp);
+  return p.length ? t().hay + p.map(x => x.txt).join(". ") : t().nada;
+};
+const NUM = {uno:1,una:1,um:1,uma:1,one:1,dos:2,dois:2,duas:2,two:2,tres:3,three:3,cuatro:4,quatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,sete:7,seven:7,ocho:8,oito:8,eight:8,nueve:9,nove:9,nine:9,diez:10,dez:10,ten:10};
+function buscar(clave){
+  const num = clave.replace(/^(numero|number)\s+/,"");
+  const i = /^\d+$/.test(num) ? +num : NUM[num];
+  if (i) return tareas[i-1];
+  return clave ? tareas.find(x => limpio(x.txt).includes(clave)) : undefined;
+}
+// [palabras, referencia, mensaje, referencia, mensaje]
+const EMO = [
+["cansad|cansancio|agotad|agotamiento","Mateo 11:28-30","Jesús te invita a llevarle tu carga; él da descanso.","Isaías 40:29-31","Dios renueva las fuerzas del que espera en él."],
+["triste|tristeza|dolor|llor|llanto","Salmo 34:18","El Señor está cerca del corazón quebrantado.","Mateo 5:4","Quien llora será consolado."],
+["ansios|ansiedad|preocupad","Filipenses 4:6-7","Cuéntale todo a Dios con gratitud; su paz cuidará tu mente.","1 Pedro 5:7","Entrégale tus preocupaciones; él cuida de ti."],
+["miedo|temor|asustad","Isaías 41:10","No temas: Dios está contigo y te sostiene.","Salmo 56:3-4","Cuando llegue el miedo, puedes confiar en Dios."],
+["solo\\b|sola\\b|soledad","Salmo 139:7-10","No hay lugar donde Dios no te acompañe.","Hebreos 13:5","Dios promete no abandonarte."],
+["culpa|culpable","1 Juan 1:9","Si confiesas, él es fiel para perdonar y limpiar.","Romanos 8:1","En Cristo no hay condenación."],
+["enojad|enojo|rabia|molest","Santiago 1:19-20","Escucha primero, habla con calma y no te apresures a enojarte.","Efesios 4:26-27","No dejes que el enojo pase la noche contigo."],
+["frustrad|frustracion|impotente|impotencia","2 Corintios 12:9","Su gracia basta; su poder se muestra en tu debilidad.","Salmo 46:1,10","Dios es tu refugio; aquieta el corazón."],
+["duda|confundid","Marcos 9:24","Puedes pedirle ayuda a Jesús aun con fe pequeña.","Santiago 1:5","Si te falta sabiduría, pídela a Dios."],
+["desanimad|desanimo","Gálatas 6:9","No te canses de hacer el bien; habrá cosecha.","Josué 1:9","Sé valiente: Dios va contigo."],
+["nostalgi|extrano","Salmo 42:5-6","En la añoranza, vuelve a poner tu esperanza en Dios.","Apocalipsis 21:4","Llegará el día sin lágrimas ni despedidas."],
+["alegr|feliz|felicidad|gozo|celebr","Filipenses 4:4","Alégrate siempre en el Señor.","Salmo 126:3","Dios ha hecho grandes cosas; disfrútalas."],
+["gratitud|agradecid","1 Tesalonicenses 5:18","Da gracias en toda circunstancia.","Salmo 103:2","No olvides ninguno de sus beneficios."],
+["esperanz|optimis","Romanos 15:13","El Dios de esperanza puede llenarte de gozo y paz.","Lamentaciones 3:22-23","Su misericordia es nueva cada mañana."],
+["paz\\b|tranquil|content|alivi","Juan 14:27","Jesús te da una paz distinta a la del mundo.","Filipenses 4:11-13","Se puede aprender a estar contento en Cristo."],
+["orgullos|orgullo","Gálatas 6:4","Revisa tu trabajo y alégrate sin compararte.","1 Corintios 10:31","Haz todo para la gloria de Dios."],
+["\\bfe\\b|amor|paciencia|amabl|bondad|humild|dominio propio","Gálatas 5:22-23","El Espíritu hace crecer en ti amor, gozo, paz, paciencia, bondad y dominio propio.","Colosenses 3:12-14","Vístete de compasión, humildad, paciencia y amor."]];
+const DEC = [["Miqueas 6:8","Actúa con justicia, ama la misericordia y camina humilde con Dios."],["Juan 13:34","Ama como Jesús te amó."],["Santiago 3:17","La sabiduría de Dios es pura, pacífica y llena de compasión."]];
+let noche = false, turno = +new Date().getDate();
+function enlace(txt, url){
+  const a = document.createElement("a");
+  a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = txt; a.style.color = "#3dd6ff";
+  $("extra").append(a);
+}
+function sentir(n){
+  const e = EMO.find(e => new RegExp("\\b(" + e[0] + ")").test(n));
+  const i = turno++ % 2;
+  const [ref, msg] = e ? [e[1+i*2], e[2+i*2]] : ["Salmo 4:8", "Puedes acostarte en paz; Dios te cuida."];
+  let res = msg + " (" + ref + ")";
+  if (noche) {
+    res += " Lean juntos el pasaje completo. Recuerda hablar con tu Padre. Ora.";
+    noche = false;
+  }
+  decir(res);
+  enlace("🎵 Buscar una canción en YouTube", "https://www.youtube.com/results?search_query=" + encodeURIComponent("canción cristiana " + ref));
+}
+function orden(original){
+  const o = original.normalize("NFC").trim().replace(/^sa[bv][ií][aá][nm]?\b[\s,]*/i,"").replace(/[.!?]+$/,"");
+  const n = limpio(o);
+  if (!n) return;
+  const borrar = n.match(/^(?:borra|borrar|elimina|eliminar|apaga|apagar|exclui|excluir|delete|remove)\s+(?:(?:la|el|a|o|the)\s+)?(?:tarea|actividad|tarefa|atividade|task)\s+(.+)$/);
+  const marcar = n.match(/^(?:marca|marcar|marque|senala|senalar|mark)\s+(?:(?:la|el|a|o|the)\s+)?(?:(?:tarea|actividad|tarefa|atividade|task)\s+)?(.+?)\s+(?:(?:como|as)\s+)?(?:hecha|hecho|concluida|concluido|terminada|terminado|feita|feito|done|completed)$/);
+  $("extra").innerHTML = "";
+  const es = $("idioma").value === "es";
+  if (es && /(no se que hacer|tengo que decidir|que haria jesus|(rabia|enojo) con )/.test(n)) {
+    const [ref, msg] = DEC[turno++ % DEC.length];
+    decir("¿Qué haría Jesús? " + msg + " (" + ref + ") La decisión es tuya.");
+  } else if (es && (noche || /^(me siento|estoy|siento|tengo (miedo|dudas?|ansiedad|culpa))\b/.test(n)) && !/^(buen|borra|marca)/.test(n)) {
+    sentir(n);
+  } else if (borrar) {
+    const x = buscar(borrar[1]);
+    if (x) tareas.splice(tareas.indexOf(x), 1);
+    decir(x ? t().borrada : t().no);
+  } else if (marcar) {
+    const x = buscar(marcar[1]);
+    if (x) x.ok = true;
+    decir(x ? t().hecho : t().no);
+  } else if (/^(que hora es|que horas sao|que horas|what time is it)$/.test(n)) {
+    decir(t().hora + new Date().toLocaleTimeString(t().voz, {hour:"2-digit", minute:"2-digit"}));
+  } else if (/^(buenos dias|bom dia|good morning)/.test(n)) {
+    tareas = tareas.filter(x => !x.ok);
+    const s = t().salmos[new Date().getDate() % t().salmos.length];
+    decir([t().hola, s, t().kit, pendientes()].join(" "));
+  } else if (/^(buenas noches|boa noite|good night)/.test(n)) {
+    const p = tareas.filter(x => !x.ok);
+    noche = es;
+    decir(t().noche + " " + (p.length ? p.map(x => x.txt).join(". ") + ". " : "") + (es ? (p.length ? "Quedan para mañana. " : "") + "¿Cómo te sientes al final del día?" : ""));
+  } else if (/(mi lista|la lista|mis tareas|minha lista|a lista|my list)/.test(n) && n.length < 40) {
+    decir(pendientes());
+  } else if (/^(hecho|hecha|feito|done)\b/.test(n)) {
+    const clave = n.replace(/^\S+\s*/,"");
+    const x = clave && tareas.find(x => !x.ok && limpio(x.txt).includes(clave));
+    if (x) x.ok = true;
+    decir(x ? t().hecho : t().no);
+  } else {
+    const imp = /\b(importante|urgente|prioridad|prioridade|important|urgent)\b/.test(n);
+    tareas.push({txt:o, imp:imp, ok:false});
+    decir(t().ok);
+  }
+  pintar();
+}
+function oir(texto){
+  let resto = texto.normalize("NFC");
+  while (resto) {
+    const marca = abierto ? /\b[oô]mega\b/i : /\b(alfa|alpha)\b/i;
+    const m = resto.match(marca);
+    if (!m) { if (abierto) frase += " " + resto; break; }
+    if (abierto) { frase += " " + resto.slice(0, m.index); abierto = false; orden(frase); }
+    else { abierto = true; frase = ""; }
+    resto = resto.slice(m.index + m[0].length);
+  }
+  pintar();
+}
+function escuchar(){
+  if (!on || hablando || !rec) return;
+  rec.lang = t().voz;
+  try { rec.start(); } catch(e) {}
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  rec = new SR();
+  rec.continuous = true;
+  rec.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++)
+      if (e.results[i].isFinal) oir(e.results[i][0].transcript);
+  };
+  rec.onend = () => setTimeout(escuchar, 300);
+  rec.onerror = e => {
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      on = false; pintar();
+      $("dice").textContent = "Permite el micrófono en el navegador y vuelve a encender.";
+    }
+  };
+} else $("dice").textContent = "Este navegador no reconoce voz. Prueba con Chrome.";
+
+$("power").onclick = () => {
+  on = !on; abierto = false; pintar();
+  if (on) escuchar();
+  else { if (rec) rec.abort(); if (window.speechSynthesis) speechSynthesis.cancel(); hablando = false; }
+};
+$("idioma").onchange = () => { if (rec) rec.abort(); };
+$("form").onsubmit = e => { e.preventDefault(); orden($("texto").value); $("texto").value = ""; };
+pintar();
+// Con la página abierta: repite los pendientes cada 3 horas, de 8 a 21
+setInterval(() => {
+  const h = new Date().getHours();
+  if (on && !abierto && !noche && h >= 8 && h < 21 && tareas.some(x => !x.ok)) decir(pendientes());
+}, 3*60*60*1000);
+</script>
+</body>
+</html>
