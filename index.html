@@ -28,7 +28,7 @@ li.ok span{text-decoration:line-through;opacity:.5}
 </head>
 <body>
 <main>
-<header><div id="orbe"></div><div><h1>Saviam</h1><p id="estado">Apagada</p></div></header>
+<header><div id="orbe"></div><div><h1>Saviam <small>v4</small></h1><p id="estado">Apagada</p></div></header>
 <div class="fila">
   <button id="power">Encender</button>
   <select id="idioma" aria-label="Idioma"><option value="es">Español</option><option value="pt">Português</option><option value="en">English</option></select>
@@ -42,11 +42,11 @@ li.ok span{text-decoration:line-through;opacity:.5}
 <script>
 const $ = id => document.getElementById(id);
 const L = {
- es:{voz:"es-ES",hola:"Buenos días, Samuel.",noche:"Buenas noches, Samuel, buen descanso.",kit:"Antes de salir: llaves de casa, llaves del carro, celular, tarjeta, cartera y tu crema.",ok:"Copiado.",nada:"No tienes tareas pendientes.",hay:"Para hoy tienes: ",hecho:"Muy bien, tarea hecha.",no:"No encontré esa tarea.",borrada:"Tarea borrada.",hora:"La hora es ",
+ es:{voz:"es-ES",salir:"Antes de salir: ",hola:"Buenos días, Samuel.",noche:"Buenas noches, Samuel, buen descanso.",kit:"Antes de salir: llaves de casa, llaves del carro, celular, tarjeta, cartera y tu crema.",ok:"Copiado.",nada:"No tienes tareas pendientes.",hay:"Para hoy tienes: ",hecho:"Muy bien, tarea hecha.",no:"No encontré esa tarea.",borrada:"Tarea borrada.",cual:"¿Cuál? Hay varias: ",repite:"Repite la orden con el número.",qTodo:"¿Borro TODA la lista? ¿Confirmas?",qMenos:"¿Borro todo MENOS: ",qEstas:"¿Borro: ",conf:"¿Confirmas?",cancelado:"Cancelado. No borré nada.",pendiente:"Hay un borrado pendiente. Di correcto, excluir, añadir o cancelar.",sinCopia:"No hay nada que recuperar.",varias:"Listo. Si fue un error, di deshacer.",vuelta:"Lista recuperada.",nadaBorrado:"No borré nada.",hora:"La hora es ",
   salmos:["Este es el día que hizo Jehová: nos gozaremos y alegraremos en él.","Jehová es mi pastor; nada me faltará.","El que habita al abrigo del Altísimo, morará bajo la sombra del Omnipotente.","Todo lo que respira alabe a JAH."]},
- pt:{voz:"pt-BR",hola:"Bom dia, Samuel.",noche:"Boa noite, Samuel, bom descanso.",kit:"Antes de sair: chaves de casa, chaves do carro, celular, cartão, carteira e seu creme.",ok:"Anotado.",nada:"Você não tem tarefas pendentes.",hay:"Para hoje você tem: ",hecho:"Muito bem, tarefa feita.",no:"Não encontrei essa tarefa.",borrada:"Tarefa apagada.",hora:"Agora são ",
+ pt:{voz:"pt-BR",salir:"Antes de sair: ",hola:"Bom dia, Samuel.",noche:"Boa noite, Samuel, bom descanso.",kit:"Antes de sair: chaves de casa, chaves do carro, celular, cartão, carteira e seu creme.",ok:"Anotado.",nada:"Você não tem tarefas pendentes.",hay:"Para hoje você tem: ",hecho:"Muito bem, tarefa feita.",no:"Não encontrei essa tarefa.",borrada:"Tarefa apagada.",cual:"Qual? Há várias: ",repite:"Repita o comando com o número.",qTodo:"Apago TODA a lista? Confirma?",qMenos:"Apago tudo MENOS: ",qEstas:"Apago: ",conf:"Confirma?",cancelado:"Cancelado. Não apaguei nada.",pendiente:"Há uma exclusão pendente. Diga correto, excluir, adicione ou cancelar.",sinCopia:"Não há nada para recuperar.",varias:"Pronto. Se foi um erro, diga desfazer.",vuelta:"Lista recuperada.",nadaBorrado:"Não apaguei nada.",hora:"Agora são ",
   salmos:["Este é o dia que fez o Senhor; regozijemo-nos, e alegremo-nos nele.","O Senhor é o meu pastor, nada me faltará.","Aquele que habita no esconderijo do Altíssimo, à sombra do Onipotente descansará.","Tudo quanto tem fôlego louve ao Senhor."]},
- en:{voz:"en-US",hola:"Good morning, Samuel.",noche:"Good night, Samuel, rest well.",kit:"Before you leave: house keys, car keys, phone, card, wallet and your cream.",ok:"Got it.",nada:"You have no pending tasks.",hay:"For today you have: ",hecho:"Well done.",no:"I could not find that task.",borrada:"Task deleted.",hora:"The time is ",
+ en:{voz:"en-US",salir:"Before you leave: ",hola:"Good morning, Samuel.",noche:"Good night, Samuel, rest well.",kit:"Before you leave: house keys, car keys, phone, card, wallet and your cream.",ok:"Got it.",nada:"You have no pending tasks.",hay:"For today you have: ",hecho:"Well done.",no:"I could not find that task.",borrada:"Task deleted.",cual:"Which one? Several match: ",repite:"Repeat using the number.",qTodo:"Delete the WHOLE list? Confirm?",qMenos:"Delete everything EXCEPT: ",qEstas:"Delete: ",conf:"Confirm?",cancelado:"Cancelled. Nothing was deleted.",pendiente:"A deletion is pending. Say confirm, remove, add or cancel.",sinCopia:"Nothing to restore.",varias:"Done. If that was a mistake, say undo.",vuelta:"List restored.",nadaBorrado:"Nothing was deleted.",hora:"The time is ",
   salmos:["This is the day which the Lord hath made; we will rejoice and be glad in it.","The Lord is my shepherd; I shall not want.","He that dwelleth in the secret place of the most High shall abide under the shadow of the Almighty.","Let every thing that hath breath praise the Lord."]}
 };
 let tareas = [];
@@ -82,7 +82,7 @@ function decir(msg){
 }
 const pendientes = () => {
   const p = tareas.filter(x => !x.ok).sort((a,b) => b.imp - a.imp);
-  return p.length ? t().hay + p.map(x => x.txt).join(". ") : t().nada;
+  return p.length ? t().hay + p.map(nom).join(". ") : t().nada;
 };
 const NUM = {uno:1,una:1,um:1,uma:1,one:1,dos:2,dois:2,duas:2,two:2,tres:3,three:3,cuatro:4,quatro:4,four:4,cinco:5,five:5,seis:6,six:6,siete:7,sete:7,seven:7,ocho:8,oito:8,eight:8,nueve:9,nove:9,nine:9,diez:10,dez:10,ten:10};
 function buscar(clave){
@@ -94,7 +94,7 @@ function buscar(clave){
 // [palabras, referencia, mensaje, referencia, mensaje]
 const EMO = [
 ["cansad|cansancio|agotad|agotamiento","Mateo 11:28-30","Jesús te invita a llevarle tu carga; él da descanso.","Isaías 40:29-31","Dios renueva las fuerzas del que espera en él."],
-["triste|tristeza|dolor|llor|llanto","Salmo 34:18","El Señor está cerca del corazón quebrantado.","Mateo 5:4","Quien llora será consolado."],
+["triste|tristeza|dolor|llor|llanto","Salmo 34:18","Cuando tienes el corazón roto, el Señor está cerca de ti. Él rescata a quienes sienten que ya no tienen ánimo.","Mateo 5:4","Quien llora será consolado."],
 ["ansios|ansiedad|preocupad","Filipenses 4:6-7","Cuéntale todo a Dios con gratitud; su paz cuidará tu mente.","1 Pedro 5:7","Entrégale tus preocupaciones; él cuida de ti."],
 ["miedo|temor|asustad","Isaías 41:10","No temas: Dios está contigo y te sostiene.","Salmo 56:3-4","Cuando llegue el miedo, puedes confiar en Dios."],
 ["solo\\b|sola\\b|soledad","Salmo 139:7-10","No hay lugar donde Dios no te acompañe.","Hebreos 13:5","Dios promete no abandonarte."],
@@ -117,35 +117,112 @@ function enlace(txt, url){
   a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = txt; a.style.color = "#3dd6ff";
   $("extra").append(a);
 }
+const ntv = ref => enlace("📖 Leer en NTV · ", "https://www.biblegateway.com/passage/?version=NTV&search=" + encodeURIComponent(ref));
 function sentir(n){
   const e = EMO.find(e => new RegExp("\\b(" + e[0] + ")").test(n));
-  const i = turno++ % 2;
+  const i = e && e[1] === "Salmo 34:18" ? 0 : turno++ % 2;
   const [ref, msg] = e ? [e[1+i*2], e[2+i*2]] : ["Salmo 4:8", "Puedes acostarte en paz; Dios te cuida."];
-  let res = msg + " (" + ref + ")";
+  let res = "Lee este texto y conoce la opinión del Creador: " + msg + " " + ref + (ref === "Salmo 34:18" ? ". Paráfrasis." : ". Resumen.");
   if (noche) {
     res += " Lean juntos el pasaje completo. Recuerda hablar con tu Padre. Ora.";
     noche = false;
   }
   decir(res);
+  ntv(ref);
   enlace("🎵 Buscar una canción en YouTube", "https://www.youtube.com/results?search_query=" + encodeURIComponent("canción cristiana " + ref));
 }
+let copia = null, pend = null;
+const VERBO = "(?:borra|borrar|borre|elimina|eliminar|elimine|apaga|apagar|apague|exclui|excluir|delete|remove|clear)";
+const TODO = new RegExp("^" + VERBO + "\\s+(?:(?:toda|todas|todo|tudo|all|everything)(?:\\s+(?:(?:la|las|a|as|the|mi|minha|my)\\s+)?(?:lista|list|tareas|actividades|tarefas|atividades|tasks))?|(?:la|a|the|mi|minha|my)\\s+(?:lista|list))(?:\\s*,?\\s*(?:menos|excepto|salvo|exceto|except|but)\\s+(.+))?$");
+const ALGUNAS = new RegExp("^" + VERBO + "\\s+((?:(?:(?:la|las|el|a|as|the)\\s+)?(?:tareas?|actividad(?:es)?|tarefas?|atividades?|tasks?)\\s|(?:(?:la|las|a|as)\\s+)?(?:numero\\s+)?\\d|la que |a que ).*)$");
+const nom = x => (tareas.indexOf(x)+1) + ", " + x.txt;
+// Devuelve las tareas nombradas, o null si algo no se entiende
+function elegir(texto){
+  const partes = texto.split(/\s*,\s*|\s+(?:y|e|and)\s+|\s+(?=(?:la|el)\s+(?:\d|que\b|numero\b))|(?<=\d)\s+(?=\d)/)
+    .map(p => p.replace(/^(?:(?:y|e|and)\s+)?(?:(?:la|las|el|los|a|as|o|os|the)\s+)?(?:(?:tareas?|actividad(?:es)?|tarefas?|atividades?|tasks?)\s+)?(?:(?:numero|number)\s+)?(?:(?:que\s+(?:dice|diga|diz)|de|sobre)\s+)?/,"").trim()).filter(Boolean);
+  const sel = [];
+  for (const p of partes) {
+    const num = /^\d+$/.test(p) ? +p : NUM[p];
+    const h = num ? [tareas[num-1]].filter(Boolean) : tareas.filter(x => limpio(x.txt).includes(p));
+    if (!h.length) { decir(t().no + " (" + p + ") " + t().nadaBorrado); return null; }
+    if (h.length > 1) { decir(t().cual + h.map(nom).join("; ") + ". " + t().repite); return null; }
+    if (!sel.includes(h[0])) sel.push(h[0]);
+  }
+  return sel.length ? sel : null;
+}
+function preguntar(){
+  const lista = pend.sel.map(nom).join("; ");
+  if (pend.menos && !pend.sel.length) decir(t().qTodo);
+  else decir((pend.menos ? t().qMenos : t().qEstas) + lista + ". " + t().conf);
+}
+function pedir(menos, texto){
+  const sel = texto ? elegir(texto) : [];
+  if (!sel) return;
+  pend = {menos:menos, sel:sel};
+  preguntar();
+}
+function responder(n){
+  if (/^(si|correcto|si correcto|confirmo|confirmado|sim|certo|correto|isso|yes|correct|confirm)$/.test(n)) {
+    copia = tareas.slice();
+    tareas = tareas.filter(x => pend.sel.includes(x) === pend.menos);
+    pend = null; decir(t().varias);
+  } else if (/^(no|nao|cancela|cancelar|cancel)$/.test(n)) {
+    pend = null; decir(t().cancelado);
+  } else {
+    const trozos = n.split(/\b(excluir|excluye|excluya|exclui|quita|quitar|remove|anadir|anade|agrega|agregar|anexa|acrescenta|adicione|add)\b/);
+    if (trozos.length < 3) { decir(t().pendiente); return; }
+    const sel = pend.sel.slice();
+    for (let i = 1; i < trozos.length; i += 2) {
+      const h = elegir(trozos[i+1].replace(/\s+(y|e|and)\s*$/,"").trim());
+      if (!h) return;
+      const saca = /^(exclu|quit|remove)/.test(trozos[i]);
+      for (const x of h) {
+        const j = sel.indexOf(x);
+        if (saca && j >= 0) sel.splice(j,1);
+        if (!saca && j < 0) sel.push(x);
+      }
+    }
+    pend.sel = sel;
+    if (!pend.menos && !sel.length) { pend = null; decir(t().cancelado); } else preguntar();
+  }
+}
+let yo = {nombre:"", kit:""};
+try { yo = Object.assign(yo, JSON.parse(localStorage.getItem("saviam_yo"))); } catch(e) {}
+const conNombre = frase => yo.nombre ? frase.replace("Samuel", yo.nombre) : frase.replace(", Samuel", "");
+const kit = () => yo.kit ? t().salir + yo.kit + "." : "";
 function orden(original){
   const o = original.normalize("NFC").trim().replace(/^sa[bv][ií][aá][nm]?\b[\s,]*/i,"").replace(/[.!?]+$/,"");
   const n = limpio(o);
   if (!n) return;
-  const borrar = n.match(/^(?:borra|borrar|elimina|eliminar|apaga|apagar|exclui|excluir|delete|remove)\s+(?:(?:la|el|a|o|the)\s+)?(?:tarea|actividad|tarefa|atividade|task)\s+(.+)$/);
   const marcar = n.match(/^(?:marca|marcar|marque|senala|senalar|mark)\s+(?:(?:la|el|a|o|the)\s+)?(?:(?:tarea|actividad|tarefa|atividade|task)\s+)?(.+?)\s+(?:(?:como|as)\s+)?(?:hecha|hecho|concluida|concluido|terminada|terminado|feita|feito|done|completed)$/);
   $("extra").innerHTML = "";
   const es = $("idioma").value === "es";
-  if (es && /(no se que hacer|tengo que decidir|que haria jesus|(rabia|enojo) con )/.test(n)) {
+  const nombre = o.match(/^(?:me llamo|mi nombre es|meu nome é|me chamo|my name is)\s+(.+)$/i);
+  const llevo = o.match(/^(?:al salir llevo|antes de salir llevo|ao sair levo|when i leave i take)\s+(.+)$/i);
+  if (nombre || llevo) {
+    if (nombre) yo.nombre = nombre[1]; else yo.kit = llevo[1];
+    try { localStorage.setItem("saviam_yo", JSON.stringify(yo)); } catch(e) {}
+    decir(t().ok);
+    return;
+  }
+  const todo = n.match(TODO), algunas = n.match(ALGUNAS);
+  if (todo) {
+    pedir(true, todo[1]);
+  } else if (algunas && !(pend && /^(excluir|exclui|remove)\b/.test(n))) {
+    pedir(false, algunas[1]);
+  } else if (pend) {
+    responder(n);
+  } else if (/^(deshacer|deshaz|corregir|corrige|modificar|modifica|cambiar|cambia|volver atras|recupera( la)? lista|desfazer|corrigir|mudar|muda|alterar|altera|voltar|undo|fix|change|go back)$/.test(n)) {
+    if (copia) {
+      tareas = copia.concat(tareas.filter(x => !copia.includes(x))); copia = null;
+      decir(t().vuelta);
+    } else decir(t().sinCopia);
+  } else if (es && /(no se que hacer|tengo que decidir|que haria jesus|(rabia|enojo) con )/.test(n)) {
     const [ref, msg] = DEC[turno++ % DEC.length];
     decir("¿Qué haría Jesús? " + msg + " (" + ref + ") La decisión es tuya.");
+    ntv(ref);
   } else if (es && (noche || /^(me siento|estoy|siento|tengo (miedo|dudas?|ansiedad|culpa))\b/.test(n)) && !/^(buen|borra|marca)/.test(n)) {
     sentir(n);
-  } else if (borrar) {
-    const x = buscar(borrar[1]);
-    if (x) tareas.splice(tareas.indexOf(x), 1);
-    decir(x ? t().borrada : t().no);
   } else if (marcar) {
     const x = buscar(marcar[1]);
     if (x) x.ok = true;
@@ -155,11 +232,11 @@ function orden(original){
   } else if (/^(buenos dias|bom dia|good morning)/.test(n)) {
     tareas = tareas.filter(x => !x.ok);
     const s = t().salmos[new Date().getDate() % t().salmos.length];
-    decir([t().hola, s, t().kit, pendientes()].join(" "));
+    decir([conNombre(t().hola), s, kit(), pendientes()].join(" "));
   } else if (/^(buenas noches|boa noite|good night)/.test(n)) {
     const p = tareas.filter(x => !x.ok);
     noche = es;
-    decir(t().noche + " " + (p.length ? p.map(x => x.txt).join(". ") + ". " : "") + (es ? (p.length ? "Quedan para mañana. " : "") + "¿Cómo te sientes al final del día?" : ""));
+    decir(conNombre(t().noche) + " " + (p.length ? p.map(x => x.txt).join(". ") + ". " : "") + (es ? (p.length ? "Quedan para mañana. " : "") + "¿Cómo te sientes al final del día?" : ""));
   } else if (/(mi lista|la lista|mis tareas|minha lista|a lista|my list)/.test(n) && n.length < 40) {
     decir(pendientes());
   } else if (/^(hecho|hecha|feito|done)\b/.test(n)) {
